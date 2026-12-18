@@ -6,19 +6,32 @@ export default function Home() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
 
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await fetch("https://formspree.io/f/mqkrjryp", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    setSubmitted(true);
-    setForm({ name: "", email: "", message: "" });
+    if (sending) return;
+    setSending(true);
+    setFailed(false);
+    try {
+      const response = await fetch("https://formspree.io/f/mqkrjryp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      setSubmitted(true);
+      setForm({ name: "", email: "", message: "" });
+    } catch {
+      setFailed(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   const services = [
@@ -112,8 +125,11 @@ export default function Home() {
               className="w-full p-2 rounded bg-gray-800 border border-gray-700"
               rows="4"
             />
-            <button type="submit" className="bg-yellow-500 text-black px-4 py-2 rounded hover:bg-yellow-600">
-              Nachricht senden
+            {failed && (
+              <p role="alert">Versand fehlgeschlagen. Bitte versuche es erneut.</p>
+            )}
+            <button type="submit" disabled={sending} className="bg-yellow-500 text-black px-4 py-2 rounded hover:bg-yellow-600">
+              {sending ? "Wird gesendet …" : "Nachricht senden"}
             </button>
           </form>
         )}
